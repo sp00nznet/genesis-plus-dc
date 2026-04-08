@@ -178,9 +178,9 @@ void test_exec_sc(void)
   /* KOS net_init(0) handles DHCP automatically if BBA is present */
 
   /* Initialize SC network client.
-   * Default server: 192.168.1.100:7654
+   * Default server: 10.0.2.2:7654
    * TODO: Read from /cd/sc_config.txt if present */
-  sc_net_init("192.168.1.100", SC_DEFAULT_PORT);
+  sc_net_init("10.0.2.2", SC_DEFAULT_PORT);
 
   /* Mark SC adapter as active BEFORE loading ROM */
   memset(&sc_adapter, 0, sizeof(sc_adapter));
