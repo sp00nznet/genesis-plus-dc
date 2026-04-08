@@ -16,6 +16,7 @@ extern uint8 gen_running;
 /* Function prototypes */
 void gen_init(void);
 void gen_reset(void);
+void gen_set_soft_reset(void);
 void gen_shutdown(void);
 int gen_busack_r(void);
 void gen_busreq_w(int state);
@@ -23,7 +24,7 @@ void gen_reset_w(int state);
 void gen_bank_w(int state);
 void bswap(uint8 *mem, int length);
 int z80_irq_callback(int param);
-int m68k_irq_ack_callback(int int_level);
+int m68k_int_ack_callback(int int_level);
 s32 FASTCALL m68k_irq_ack_callbackf(s32 int_level);
 
 #endif /* _GEN_H_ */

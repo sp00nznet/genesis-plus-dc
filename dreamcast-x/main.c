@@ -159,7 +159,7 @@ void test_exec(char *filename)
 	}
 
 	if (dc_options.sound_enabled)
-		gpdc_snd_stream_shutdown();
+		snd_stream_shutdown();
 }
 /* Sega Channel boot flow */
 void test_exec_sc(void)
@@ -171,11 +171,11 @@ void test_exec_sc(void)
 
   /* Initialize KOS networking (BBA) */
   printf("[SC DC] Initializing network...\n");
-  net_init();
+  net_init(0);
 
   /* Try DHCP - wait for network to come up */
   printf("[SC DC] Waiting for DHCP...\n");
-  /* KOS net_init() handles DHCP automatically if BBA is present */
+  /* KOS net_init(0) handles DHCP automatically if BBA is present */
 
   /* Initialize SC network client.
    * Default server: 192.168.1.100:7654
@@ -266,7 +266,7 @@ void test_exec_sc(void)
 
   /* Cleanup */
   if (dc_options.sound_enabled)
-    gpdc_snd_stream_shutdown();
+    snd_stream_shutdown();
 
   sc_net_shutdown();
   sc_adapter.active = 0;

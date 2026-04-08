@@ -128,7 +128,7 @@ int gpdc_snd_stream_init(void** (*callback)(int, int *)) {
 }
 
 /* Shut everything down and free mem */
-void gpdc_snd_stream_shutdown() {
+void genplus_snd_shutdown() {
 	if (!initted)
 		return;
 

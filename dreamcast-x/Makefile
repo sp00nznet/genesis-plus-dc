@@ -22,7 +22,7 @@ all: rm-elf $(TARGET)
 
 include $(KOS_BASE)/Makefile.rules
 
-KOS_LOCAL_CFLAGS = -Os -I. -I.. -I../cpu -I../sound -I../c68k -I ../m68k -DLSB_FIRST -DALIGN_LONG -DXVDP -DHIGH_RES
+KOS_LOCAL_CFLAGS = -Os -I. -I.. -I../cpu -I../sound -I../c68k -I ../m68k -DLSB_FIRST -DALIGN_LONG -DXVDP -DHIGH_RES -Wno-return-type
 
 clean:
 	rm -f $(OBJS) $(TARGET) $(BIN) $(FIRSTREAD)
@@ -35,7 +35,7 @@ rm-elf:
 
 $(TARGET): $(OBJS) $(PROBJS) $(GSRC) ../m68k/m68kmake
 	$(KOS_CC) $(KOS_CFLAGS) $(KOS_LDFLAGS) -o $(TARGET) $(KOS_START) \
-		$(OBJS) $(PROBJS) -L$(KOS_BASE)/lib -lm -lz -lkosnet $(KOS_LIBS)
+		$(OBJS) $(PROBJS) -L$(KOS_BASE)/lib -lm -lz $(KOS_LIBS)
 
 %.o: %.c
 	$(KOS_CC) $(KOS_CFLAGS) $(KOS_LOCAL_CFLAGS) -D_arch_$(KOS_ARCH) $(KOS_ALL_INCS) -c $< -o $@

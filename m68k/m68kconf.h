@@ -76,6 +76,7 @@
  * auto-clear when the interrupt is serviced.
  */
 #define M68K_EMULATE_INT_ACK        OPT_SPECIFY_HANDLER
+extern int m68k_int_ack_callback(int);
 #define M68K_INT_ACK_CALLBACK(A)    m68k_int_ack_callback(A)
 
 

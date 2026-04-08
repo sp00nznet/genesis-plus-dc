@@ -553,7 +553,7 @@ void xrender_drawframe()
 	pvr_list_begin(PVR_LIST_PT_POLY);
 
 	/* Set up the direct rendering state */
-	pvr_dr_init(dr_state);
+	pvr_dr_init(&dr_state);
 
 	/* Only bother if the display is enabled */
 	if(reg[0x01] & 0x40)
