@@ -7,12 +7,15 @@
    -------------------------------------------------------- */
 
 #include <kos.h>
+#include <kos/net.h>
 #include "shared.h"
+#include "sega_channel.h"
+#include "sc_net.h"
 #include "menu.h"
 #include "font.h"
 
 /* FPS counter */
-static int return_to_menu = 0;
+int return_to_menu = 0;
 
 pvr_init_params_t pvr_params = {
 	{ PVR_BINSIZE_16, PVR_BINSIZE_0, PVR_BINSIZE_16, PVR_BINSIZE_0, PVR_BINSIZE_16 },
@@ -67,7 +70,7 @@ static __inline__ int update_input_player(int p)
 	return 0;
 }
 
-static __inline__ int update_input()
+__inline__ int update_input()
 {
 	int p1res;
 	memset(&input, 0, sizeof(t_input));
@@ -158,5 +161,116 @@ void test_exec(char *filename)
 	if (dc_options.sound_enabled)
 		gpdc_snd_stream_shutdown();
 }
+/* Sega Channel boot flow */
+void test_exec_sc(void)
+{
+  uint32 menu_size;
+  return_to_menu = 0;
+
+  printf("[SC DC] Initializing Sega Channel mode...\n");
+
+  /* Initialize KOS networking (BBA) */
+  printf("[SC DC] Initializing network...\n");
+  net_init();
+
+  /* Try DHCP - wait for network to come up */
+  printf("[SC DC] Waiting for DHCP...\n");
+  /* KOS net_init() handles DHCP automatically if BBA is present */
+
+  /* Initialize SC network client.
+   * Default server: 192.168.1.100:7654
+   * TODO: Read from /cd/sc_config.txt if present */
+  sc_net_init("192.168.1.100", SC_DEFAULT_PORT);
+
+  /* Mark SC adapter as active BEFORE loading ROM */
+  memset(&sc_adapter, 0, sizeof(sc_adapter));
+  sc_adapter.active = 1;
+
+  /* Try to fetch SCMENU.BIN from server first */
+  printf("[SC DC] Fetching menu ROM from server...\n");
+  menu_size = sc_net_fetch_menudata(cart_rom, 0x400000);
+
+  if (menu_size == 0)
+  {
+    /* Fallback: load from CD */
+    printf("[SC DC] Server unavailable, loading from CD...\n");
+    if (load_rom("/cd/SCMENU.BIN") == 0)
+    {
+      printf("[SC DC] ERROR: No SCMENU.BIN found!\n");
+      sc_adapter.active = 0;
+      return;
+    }
+    /* load_rom sets up cart_rom, but we need the size */
+    /* Estimate from file - loadrom doesn't expose size, so use 615028 (known SCMENU size) */
+    sc_adapter.rom_size = 615028;
+  }
+  else
+  {
+    printf("[SC DC] Fetched %u bytes from server\n", (unsigned int)menu_size);
+    sc_adapter.rom_size = menu_size;
+  }
+
+  /* Initialize the Genesis (calls bswap + SC init) */
+  system_init();
+  system_reset();
+
+  /* Start sound */
+  if (dc_options.sound_enabled)
+    audio_init(12000);
+
+  /* Activate two controllers */
+  input.dev[0] = DEVICE_3BUTTON;
+  input.dev[1] = DEVICE_3BUTTON;
+  io_rescan();
+
+  printf("[SC DC] Entering emulation loop...\n");
+
+  while(!return_to_menu)
+  {
+    /* Update controllers */
+    update_input();
+
+    /* Emulate one frame */
+    if(!system_frame(1))
+      system_reset();
+
+    /* Begin drawing a frame */
+    pvr_wait_ready();
+    pvr_scene_begin();
+
+    /* Draw the borders */
+    xrender_drawframe_op();
+
+    /* Draw FPS if enabled */
+    if (dc_options.fps_display)
+    {
+      pvr_list_begin(PVR_LIST_TR_POLY);
+#ifdef HIGH_RES
+      gpfont_printf(&bios_font, 24, 24, "SC Mode - FPS: %f\n", pvrstats.frame_rate);
+#else
+      gpfont_printf(&bios_font, 12, 12, "SC Mode - FPS: %f\n", pvrstats.frame_rate);
+#endif
+      pvr_list_finish();
+    }
+
+    /* Call the hardware renderer */
+    xrender_drawframe();
+
+    /* Finish drawing */
+    pvr_scene_finish();
+    xrender_endframe();
+
+    if (dc_options.fps_display)
+      pvr_get_stats(&pvrstats);
+  }
+
+  /* Cleanup */
+  if (dc_options.sound_enabled)
+    gpdc_snd_stream_shutdown();
+
+  sc_net_shutdown();
+  sc_adapter.active = 0;
+}
+
 
 

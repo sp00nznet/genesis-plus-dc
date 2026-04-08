@@ -1,5 +1,6 @@
 
 #include "shared.h"
+#include "sega_channel.h"
 
 unsigned int m68k_read_bus_8(unsigned int address)
 {
@@ -89,6 +90,12 @@ u32 FASTCALL m68k_read_memory_8f(const u32 addr)
     {
         case 0: /* ROM */
         case 1:
+            if (sc_adapter.active)
+            {
+                if (sc_adapter.sram_mode && address >= 0x200000 && address < 0x204000)
+                    return sc_adapter.sram[(address & 0x3FFF) ^ 1];
+                return READ_BYTE(cart_rom, sc_translate_addr(address));
+            }
             return READ_BYTE(cart_rom, address);
 
         case 7: /* RAM */
@@ -156,13 +163,17 @@ u32 FASTCALL m68k_read_memory_8f(const u32 addr)
                     case 0x12: /* RESET */
                         return (m68k_read_bus_8(address));
 
-                    case 0x13: /* TIME */
+                    case 0x13: /* TIME / Sega Channel */
+                        if (sc_adapter.active)
+                            return mapper_sega_channel_r(address);
                         return (m68k_read_bus_8(address));
                                                            
                     case 0x20: /* UNKNOWN */
                         return (m68k_read_bus_8(address));
 
-                    case 0x30: /* UNKNOWN */
+                    case 0x30: /* Sega Channel */
+                        if (sc_adapter.active)
+                            return mapper_sega_channel_r(address);
                         return (m68k_read_bus_8(address));
 
                     default: /* Unused */
@@ -258,6 +269,15 @@ u32 FASTCALL m68k_read_memory_16f(const u32 addr)
 
         case 0: /* ROM */
         case 1:
+            if (sc_adapter.active)
+            {
+                if (sc_adapter.sram_mode && address >= 0x200000 && address < 0x204000)
+                {
+                    uint16 a = address & 0x3FFE;
+                    return (sc_adapter.sram[a ^ 1] << 8) | sc_adapter.sram[(a + 1) ^ 1];
+                }
+                return READ_WORD(cart_rom, sc_translate_addr(address));
+            }
             return READ_WORD(cart_rom, address);
 
         case 7: /* RAM */
@@ -318,13 +338,23 @@ u32 FASTCALL m68k_read_memory_16f(const u32 addr)
                         case 0x12: /* RESET */
                             return (m68k_read_bus_16(address));
 
-                        case 0x13: /* TIME */
+                        case 0x13: /* TIME / Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                uint8 v = mapper_sega_channel_r(address);
+                                return (v << 8) | v;
+                            }
                             return (m68k_read_bus_16(address));
 
                         case 0x20: /* UNKNOWN */
                             return (m68k_read_bus_16(address));
 
-                        case 0x30: /* UNKNOWN */
+                        case 0x30: /* Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                uint8 v = mapper_sega_channel_r(address);
+                                return (v << 8) | v;
+                            }
                             return (m68k_read_bus_16(address));
 
                         default: /* Unused */
@@ -546,7 +576,12 @@ void FASTCALL m68k_write_memory_8f(const u32 addr, u32 value)
                             gen_reset_w(value & 1);
                             return;
 
-                        case 0x13: /* TIME */
+                        case 0x13: /* TIME / Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                mapper_sega_channel_w(address, value);
+                                return;
+                            }
                             m68k_unused_8_w(address, value);
                             return;
 
@@ -554,7 +589,12 @@ void FASTCALL m68k_write_memory_8f(const u32 addr, u32 value)
                             m68k_unused_8_w(address, value);
                             return;
 
-                        case 0x30: /* UNKNOWN */
+                        case 0x30: /* Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                mapper_sega_channel_w(address, value);
+                                return;
+                            }
                             m68k_unused_8_w(address, value);
                             return;
 
@@ -567,8 +607,18 @@ void FASTCALL m68k_write_memory_8f(const u32 addr, u32 value)
             break;
 
 
-        case 0: /* ROM */
-        case 1: /* ROM */
+        case 0: /* ROM / DRAM */
+        case 1:
+            if (sc_adapter.active)
+            {
+                if (sc_adapter.sram_mode && address >= 0x200000 && address < 0x204000)
+                {
+                    sc_adapter.sram[(address & 0x3FFF) ^ 1] = value & 0xFF;
+                    return;
+                }
+                WRITE_BYTE(cart_rom, sc_translate_addr(address), value);
+                return;
+            }
             m68k_unused_8_w(address, value);
             return;
 
@@ -596,8 +646,20 @@ void FASTCALL m68k_write_memory_16f(const u32 addr, u32 value)
 
     switch(address >> 21)
     {
-        case 0: /* ROM */
-        case 1: /* ROM */
+        case 0: /* ROM / DRAM */
+        case 1:
+            if (sc_adapter.active)
+            {
+                if (sc_adapter.sram_mode && address >= 0x200000 && address < 0x204000)
+                {
+                    uint16 a = address & 0x3FFE;
+                    sc_adapter.sram[a ^ 1] = (value >> 8) & 0xFF;
+                    sc_adapter.sram[(a + 1) ^ 1] = value & 0xFF;
+                    return;
+                }
+                WRITE_WORD(cart_rom, sc_translate_addr(address), value);
+                return;
+            }
             m68k_unused_16_w(address, value);
             return;
 
@@ -674,7 +736,12 @@ void FASTCALL m68k_write_memory_16f(const u32 addr, u32 value)
                             gen_reset_w((value >> 8) & 1);
                             return;
 
-                        case 0x13: /* TIME */
+                        case 0x13: /* TIME / Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                mapper_sega_channel_w(address, value);
+                                return;
+                            }
                             m68k_unused_16_w(address, value);
                             return;
 
@@ -682,7 +749,12 @@ void FASTCALL m68k_write_memory_16f(const u32 addr, u32 value)
                             m68k_unused_16_w(address, value);
                             return;
 
-                        case 0x30: /* UNKNOWN */
+                        case 0x30: /* Sega Channel */
+                            if (sc_adapter.active)
+                            {
+                                mapper_sega_channel_w(address, value);
+                                return;
+                            }
                             m68k_unused_16_w(address, value);
                             return;
 

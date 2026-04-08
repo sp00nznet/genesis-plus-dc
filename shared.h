@@ -43,6 +43,8 @@
 
 #include "sn76496.h"
 #include "osd.h"
+#include "sega_channel.h"
+#include "sc_net.h"
 
 #endif /* _SHARED_H_ */
 

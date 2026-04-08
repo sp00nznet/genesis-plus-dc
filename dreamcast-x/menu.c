@@ -49,6 +49,7 @@ KOS_INIT_ROMDISK(romdisk);
 
 extern void dc_init();
 extern void test_exec(char *filename);
+extern void test_exec_sc(void);
 
 void init_menu() {
 	int x, y;
@@ -233,7 +234,7 @@ void files_browser()
 				(dc_options.fps_display?"On":"Off"),
 				(dc_options.sound_enabled?"On":"Off"));
 
-		gpfont_print(&bios_font, 30, 54, "A: open - B: parent");
+		gpfont_print(&bios_font, 30, 54, "A: open - B: parent - START: Sega Channel");
 		gpfont_printf(&bios_font, 30+25*12, 54, "Z80 speed (L/R): %-3d", dc_options.z80_clock);
 		gpfont_print(&bios_font, 30, 85+(LIST_LENGTH+1)*24, "L+R+START: exit game - X+Y+A+B+START: exit emu");
 
@@ -407,6 +408,13 @@ void files_browser()
 		/* B button released */
 		if (!(state->buttons & CONT_B) && b_pressed) {
 			b_pressed = 0;
+		}
+		/* START button - Sega Channel mode */
+		if ((state->buttons & CONT_START) && !a_pressed && !b_pressed)
+		{
+			printf("Entering Sega Channel mode...\n");
+			test_exec_sc();
+			pvr_set_bg_color(0.1, 0.4, 0.2);
 		}
 	}
 }

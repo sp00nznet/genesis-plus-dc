@@ -18,6 +18,7 @@
 
 
 #include "shared.h"
+#include "sega_channel.h"
 
 uint8 cart_rom[0x400000];   /* Cartridge ROM */
 uint8 work_ram[0x10000];    /* 68K work RAM */
@@ -40,14 +41,22 @@ void gen_init(void)
 
     bswap(cart_rom, 0x400000);
     M68K_Init();
+
+    /* Initialize Sega Channel adapter if active */
+    if (sc_adapter.active)
+        sega_channel_init();
+
     error("PC:%08X\tSP:%08X\n", M68K_GetPC(), M68K_GetSP());
     gen_running = 1;
 }
 
+static int sc_hard_reset_flag = 1;  /* 1 = hard reset, 0 = soft reset (game boot) */
+
 void gen_reset(void)
 {
-    /* Clear RAM */
-    memset(work_ram, 0, sizeof(work_ram));
+    /* Clear RAM - skip work_ram clear on SC soft reset (game boot preserves state) */
+    if (!sc_adapter.active || sc_hard_reset_flag)
+        memset(work_ram, 0, sizeof(work_ram));
     memset(zram, 0, sizeof(zram));
 
     gen_running = 1;
@@ -64,6 +73,18 @@ void gen_reset(void)
     error("PC:%08X\tSP:%08X\n", M68K_GetPC(), M68K_GetSP());
     z80_reset(0);
     z80_set_irq_callback(z80_irq_callback);
+
+    /* Reset Sega Channel adapter if active */
+    if (sc_adapter.active)
+        sega_channel_reset(sc_hard_reset_flag);
+
+    sc_hard_reset_flag = 1;  /* Default to hard reset */
+}
+
+/* Set soft reset mode for SC game boot (preserves work_ram) */
+void gen_set_soft_reset(void)
+{
+    sc_hard_reset_flag = 0;
 }
 
 

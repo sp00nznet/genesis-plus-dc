@@ -4,14 +4,20 @@
 */
 
 #include "shared.h"
+#include "sega_channel.h"
 
 
 void z80_write_banked_memory(unsigned int address, unsigned int data)
 {
     switch((address >> 21) & 7)
     {
-        case 0: /* Cartridge ROM */
+        case 0: /* Cartridge ROM / DRAM */
         case 1:
+            if (sc_adapter.active)
+            {
+                WRITE_BYTE(cart_rom, sc_translate_addr(address), data);
+                return;
+            }
             z80bank_unused_w(address, data);
             return;
 
@@ -59,7 +65,12 @@ void z80_write_banked_memory(unsigned int address, unsigned int data)
                             gen_reset_w(data & 1);
                         return;
 
-                    case 0x13: /* /TIME region */
+                    case 0x13: /* /TIME / Sega Channel */
+                        if (sc_adapter.active)
+                        {
+                            mapper_sega_channel_w(address, data);
+                            return;
+                        }
                         z80bank_unused_w(address, data);
                         return;
 
@@ -67,7 +78,12 @@ void z80_write_banked_memory(unsigned int address, unsigned int data)
                         z80bank_unused_w(address, data);
                         return;
 
-                    case 0x30: /* ? */
+                    case 0x30: /* Sega Channel */
+                        if (sc_adapter.active)
+                        {
+                            mapper_sega_channel_w(address, data);
+                            return;
+                        }
                         z80bank_unused_w(address, data);
                         return;
 
@@ -93,8 +109,10 @@ int z80_read_banked_memory(unsigned int address)
 {
     switch((address >> 21) & 7)
     {
-        case 0: /* Cartridge ROM */
+        case 0: /* Cartridge ROM / DRAM */
         case 1:
+            if (sc_adapter.active)
+                return READ_BYTE(cart_rom, sc_translate_addr(address));
             return READ_BYTE(cart_rom, address);
 
         case 2: /* Unused */
@@ -131,13 +149,17 @@ int z80_read_banked_memory(unsigned int address)
                     case 0x12: /* Unused */
                         return z80bank_unused_r(address);
 
-                    case 0x13: /* /TIME region */
+                    case 0x13: /* /TIME / Sega Channel */
+                        if (sc_adapter.active)
+                            return mapper_sega_channel_r(address);
                         return z80bank_unused_r(address);
 
                     case 0x20: /* Unused */
                         return z80bank_unused_r(address);
 
-                    case 0x30: /* Unused */
+                    case 0x30: /* Sega Channel */
+                        if (sc_adapter.active)
+                            return mapper_sega_channel_r(address);
                         return z80bank_unused_r(address);
 
                     default: /* Lockup */

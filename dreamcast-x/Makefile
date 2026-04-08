@@ -7,7 +7,7 @@ TARGET = genplus-x.elf
 BIN = genplus-x.bin
 FIRSTREAD = 1st_read.bin
 
-OBJS = genesis.o xvdp.o xrender.o system.o unzip.o fileio.o loadrom.o io.o mem68k.o memz80.o membnk.o memvdp.o
+OBJS = genesis.o xvdp.o xrender.o system.o unzip.o fileio.o loadrom.o io.o mem68k.o memz80.o membnk.o memvdp.o sega_channel.o sc_net_dc.o
 OBJS += sound.o fm.o sn76496.o
 OBJS += error.o font.o main.o menu.o snd_stream.o
 PROBJS = z80.o
@@ -35,7 +35,7 @@ rm-elf:
 
 $(TARGET): $(OBJS) $(PROBJS) $(GSRC) ../m68k/m68kmake
 	$(KOS_CC) $(KOS_CFLAGS) $(KOS_LDFLAGS) -o $(TARGET) $(KOS_START) \
-		$(OBJS) $(PROBJS) -L$(KOS_BASE)/lib -lm -lz  $(KOS_LIBS)
+		$(OBJS) $(PROBJS) -L$(KOS_BASE)/lib -lm -lz -lkosnet $(KOS_LIBS)
 
 %.o: %.c
 	$(KOS_CC) $(KOS_CFLAGS) $(KOS_LOCAL_CFLAGS) -D_arch_$(KOS_ARCH) $(KOS_ALL_INCS) -c $< -o $@
