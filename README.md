@@ -10,7 +10,7 @@ We forked it to add:
 
 - **Sega Channel adapter emulation** - The Genesis Sega Channel hardware adapter is emulated at the I/O level, allowing Sega Channel ROMs and menu systems to function as they did on original hardware in 1994-1998.
 - **BBA networking** - The Dreamcast's Broadband Adapter is used to connect to a Sega Channel server over TCP/IP, replacing the original coaxial cable TV infrastructure with modern networking. KallistiOS provides the full TCP/IP stack.
-- **Sega Channel server integration** - Connects to our [Sega Channel revival server](https://github.com/sp00nznet/sega-channel-dreamcast) which serves game menus, ROMs, and metadata in the original Sega Channel protocol format.
+- **Sega Channel server integration** - Connects to our Sega Channel revival server, which serves game menus, ROMs, and metadata in the original Sega Channel protocol format.
 
 ## The Vision
 
